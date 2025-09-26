@@ -3,7 +3,11 @@
 #include <list>
 #include <unordered_map>
 #include <cmath>
-#include <set>
+#include <unordered_set>
+#include <queue>
+#include <utility>
+#include <vector>
+#include <cassert>
 
 template<class T, class KeyT = int>
 struct cache_t {
@@ -31,7 +35,9 @@ template<class T, class KeyT>
 cache_t<T, KeyT>::cache_t(size_t size) : maxSize_(size) {
   // small size might be a problem
   coldSize_ = static_cast<size_t>(std::floor(maxSize_ * 0.6));
+  assert(coldSize_ > 0);
   hotSize_ = maxSize_ - coldSize_;
+  assert(coldSize_ > 0);
   bufferSize_ = std::min(coldSize_ * 2, maxSize_ * 10);
 };
 
@@ -89,5 +95,52 @@ bool cache_t<T, KeyT>::lookup_update(KeyT key, F slow_endpoint) {
   coldHash_[key] = coldList_.begin();
   return false;
 
-} 
+}
 
+template<class KeyT>
+int ideal_cache_comp(std::vector<KeyT> input, size_t cache_size) {
+  std::unordered_map<KeyT, std::list<size_t>> occur_map{};
+  std::unordered_set<KeyT> cache{};
+  std::priority_queue<std::pair<size_t, KeyT>> pq{};
+
+  for (size_t i = 0; i < input.size(); ++i) {
+    if (occur_map.find(input[i]) == occur_map.end()) {
+      occur_map[input[i]] = {};
+    }
+    else {
+      occur_map[input[i]].push_front(i);
+    }
+  }
+  int counter = 0;
+  for (auto &el : input) {
+    if (cache.find(el) != cache.end()) {
+      counter++;
+      if (occur_map[el].size() != 0) {
+        occur_map[el].pop_back();
+      }
+      continue;
+    }
+
+    if (cache_size == 0) {
+      continue;
+    }
+
+    if (occur_map[el].size() != 0) {
+      if (cache.size() == cache_size) {
+        if (pq.top().first > occur_map[el].back()) {
+          cache.erase(pq.top().second);
+          pq.pop();
+          pq.push({occur_map[el].back(), el});
+          cache.insert(el);
+        }
+      } else {
+        pq.push({occur_map[el].back(), el});
+        cache.insert(el);
+      }
+
+      occur_map[el].pop_back();
+    }
+  }
+
+  return counter;
+}

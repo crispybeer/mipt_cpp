@@ -12,7 +12,7 @@ struct Item {
 
 TEST(CacheBasic, MissAndColdInsert) {
   cache_t<Item,int> c(5);
-  auto slow = [](int k){
+  auto slow = [](int k) {
     return Item(k);
   };
 
@@ -25,7 +25,9 @@ TEST(CacheBasic, MissAndColdInsert) {
 
 TEST(CacheCold, HitMovesToFront) {
   cache_t<Item,int> c(5);
-  auto slow = [](int k){ return Item(k); };
+  auto slow = [](int k) {
+    return Item(k);
+  };
 
   c.lookup_update(1, slow);
   c.lookup_update(2, slow);
@@ -62,7 +64,9 @@ TEST(CacheBuffer, ColdToBufferThenPromoteToHot) {
 
 TEST(CacheHot, HitAndEviction) {
   cache_t<Item,int> c(5);
-  auto slow = [](int k){ return Item(k); };
+  auto slow = [](int k){
+    return Item(k);
+  };
 
   c.lookup_update(1, slow);
   c.lookup_update(2, slow);
